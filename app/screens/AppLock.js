@@ -1,141 +1,114 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Alert, Platform, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, ActivityIndicator, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import * as LocalAuthentication from 'expo-local-authentication';
-import { useIsFocused } from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
+import { Text } from 'react-native-paper';
+import GlassCard from '../components/GlassCard';
 import HLButton from '../components/HLButton';
-import { useColors, spacing } from '../lib/theme';
+import { useColors, spacing, radii, useIsDarkMode } from '../lib/theme';
+import {
+  deviceSupportsBiometrics,
+  getBiometricsEnabled,
+  promptBiometricUnlock,
+} from '../lib/biometrics';
 
 export default function AppLock({ navigation }) {
   const colors = useColors();
-  const isFocused = useIsFocused();
+  const isDark = useIsDarkMode();
   const [checking, setChecking] = useState(true);
-  const [available, setAvailable] = useState(false);
-  const [enrolled, setEnrolled] = useState(false);
-  const promptingRef = useRef(false);
-  const mountedRef = useRef(true);
+  const [supported, setSupported] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
+    let isMounted = true;
 
-  useEffect(() => {
     (async () => {
-      try {
-        const hasHardware = await LocalAuthentication.hasHardwareAsync();
-        const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-        if (mountedRef.current) {
-          setAvailable(hasHardware);
-          setEnrolled(isEnrolled);
+      const ok = await deviceSupportsBiometrics();
+      const en = await getBiometricsEnabled();
+
+      if (!isMounted) return;
+
+      setSupported(ok);
+      setEnabled(en);
+      setChecking(false);
+
+      if (ok && en) {
+        const res = await promptBiometricUnlock();
+        if (!isMounted) return;
+
+        if (res.success) {
+          navigation.replace('RootTabs');
+        } else {
+          setError(res.warning || res.error || 'Authentication canceled');
         }
-      } catch (error) {
-        if (__DEV__) {
-          console.warn('Biometric availability check failed', error);
-        }
-      } finally {
-        if (mountedRef.current) {
-          setChecking(false);
-        }
+      } else {
+        navigation.replace('RootTabs');
       }
     })();
-  }, []);
 
-  useEffect(() => {
-    if (!isFocused || !available || !enrolled) return;
+    return () => {
+      isMounted = false;
+    };
+  }, [navigation]);
 
-    const timer = setTimeout(() => {
-      if (!promptingRef.current) {
-        void promptAuth();
-      }
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [isFocused, available, enrolled, promptAuth]);
-
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        promptingRef.current = false;
-      }
-    });
-
-    return () => sub.remove();
-  }, []);
-
-  const promptAuth = useCallback(async () => {
-    try {
-      if (promptingRef.current || checking) return;
-      promptingRef.current = true;
-
-      if (!available || !enrolled) {
-        Alert.alert(
-          'Biometrics unavailable',
-          'Set up Face ID or Touch ID in your system settings to unlock HustleLedger.'
-        );
-        return;
-      }
-
-      const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Unlock HustleLedger',
-        cancelLabel: 'Cancel',
-        disableDeviceFallback: Platform.OS === 'ios',
-        requireConfirmation: false,
-      });
-
-      if (!mountedRef.current) return;
-
-      if (result.success) {
-        setTimeout(() => {
-          if (mountedRef.current) {
-            navigation.replace('RootTabs');
-          }
-        }, 150);
-      }
-    } catch (error) {
-      if (__DEV__) {
-        console.warn('Biometric authentication failed', error);
-      }
-      Alert.alert('Error', 'Could not start authentication. Please try again.');
-    } finally {
-      promptingRef.current = false;
-    }
-  }, [available, enrolled, navigation, checking]);
-
-  const helperText = !available
-    ? 'Biometric hardware is not available on this device.'
-    : !enrolled
-    ? 'Add Face ID or Touch ID in settings to unlock instantly.'
-    : 'Use biometrics to keep your data encrypted.';
+  if (checking) {
+    return (
+      <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.bg }}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <ActivityIndicator color={colors.accent1} accessibilityLabel="Loading biometric unlock" />
+        <Text style={{ color: colors.subtext, marginTop: spacing(1) }}>Preparing unlock…</Text>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <LinearGradient
-        colors={[colors.bg, colors.bgSecondary]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ flex: 1, padding: spacing(3), justifyContent: 'center' }}
-      >
-        <View style={{ gap: spacing(2) }}>
-          <Text style={{ color: colors.text, fontSize: 24, fontWeight: '700' }}>
-            Authenticate to continue
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing(2) }}>
+        <GlassCard
+          style={{ padding: spacing(3), borderRadius: radii.lg }}
+          accessibilityRole="summary"
+          accessibilityLabel="Biometric unlock prompt"
+        >
+          <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', marginBottom: spacing(1) }}>
+            Unlock with Face ID
           </Text>
-          {!checking && (
-            <Text style={{ color: colors.subtext, fontSize: 15, lineHeight: 20 }}>
-              {helperText}
-            </Text>
+          <Text style={{ color: colors.subtext, marginBottom: spacing(2), lineHeight: 20 }}>
+            Fast, secure access to your dashboard. You can disable this anytime in Settings.
+          </Text>
+
+          {!!error && (
+            <Text style={{ color: colors.danger ?? '#FF6F91', marginBottom: spacing(1) }}>{error}</Text>
           )}
-          <HLButton
-            title={checking ? 'Checking biometrics…' : 'Unlock with Face ID'}
-            onPress={promptAuth}
-            disabled={checking || !available || !enrolled}
-            accessibilityLabel="Unlock HustleLedger with biometrics"
-          />
-        </View>
-      </LinearGradient>
+
+          {supported && enabled ? (
+            <HLButton
+              title="Use Face ID"
+              onPress={async () => {
+                const res = await promptBiometricUnlock();
+                if (res.success) {
+                  navigation.replace('RootTabs');
+                } else {
+                  setError(res.warning || res.error || 'Try again');
+                }
+              }}
+              accessibilityLabel="Authenticate with device biometrics"
+            />
+          ) : (
+            <Text style={{ color: colors.subtext }}>Biometric unlock not enabled.</Text>
+          )}
+
+          <Pressable
+            onPress={() => navigation.replace('SignIn')}
+            style={{ marginTop: spacing(2) }}
+            accessibilityRole="button"
+            accessibilityLabel="Use password instead of biometrics"
+          >
+            <Text style={{ color: colors.accent2, fontWeight: '600' }}>Use password instead</Text>
+          </Pressable>
+        </GlassCard>
+      </View>
     </SafeAreaView>
   );
 }

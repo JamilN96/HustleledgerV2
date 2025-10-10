@@ -11,7 +11,7 @@
       "bundleIdentifier": "com.jamiln96.hustleledger",
       "supportsTablet": true,
       "infoPlist": {
-        "NSFaceIDUsageDescription": "HustleLedger uses Face ID to securely unlock your account."
+        "NSFaceIDUsageDescription": "HustleLedger uses Face ID to quickly unlock your account."
       }
     },
 
