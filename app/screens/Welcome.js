@@ -1,5 +1,5 @@
 // app/screens/Welcome.js
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';

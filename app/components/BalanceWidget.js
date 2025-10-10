@@ -1,9 +1,8 @@
 // app/components/BalanceWidget.js
-import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Chip, Text } from 'react-native-paper';
-import { useColors, useIsDarkMode, spacing, radii } from '../lib/theme';
+import { useColors, useIsDarkMode, spacing } from '../lib/theme';
 
 export default function BalanceWidget({
   cryptoTotal = '$8,420',

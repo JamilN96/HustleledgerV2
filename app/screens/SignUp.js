@@ -37,27 +37,23 @@ export default function SignUp({ navigation }) {
     : ['#0F1222', '#12162A', '#141A32'];
 
   const onSignUp = async () => {
-  setErr('');
-  if (!email.trim()) return setErr('Please enter an email.');
-  if (pw.length < 6) return setErr('Password must be at least 6 characters.');
-  if (pw !== pw2) return setErr('Passwords do not match.');
+    setErr('');
+    if (!email.trim()) return setErr('Please enter an email.');
+    if (pw.length < 6) return setErr('Password must be at least 6 characters.');
+    if (pw !== pw2) return setErr('Passwords do not match.');
 
-  setLoading(true);
-  try {
-    const userCred = await createUserWithEmailAndPassword(auth, email.trim(), pw);
-    console.log('✅ User created:', userCred.user.uid);
-
-    // Wait for Firebase auth state to settle before navigating
-    setTimeout(() => {
-      navigation.replace('RootTabs');
-    }, 500);
-  } catch (error) {
-    console.error('Sign-up error:', error);
-    setErr(error?.message || 'Sign up failed');
-  } finally {
-    setLoading(false);
-  }
-};
+    setLoading(true);
+    try {
+      const userCred = await createUserWithEmailAndPassword(auth, email.trim(), pw);
+      console.log('✅ User created:', userCred.user.uid);
+      // Navigation is handled by the AuthGate listener in App.js.
+    } catch (error) {
+      console.error('Sign-up error:', error);
+      setErr(error?.message || 'Sign up failed');
+    } finally {
+      setLoading(false);
+    }
+  };
 
 
   return (

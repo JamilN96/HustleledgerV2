@@ -1,5 +1,6 @@
+import 'react-native-gesture-handler';
 // App.js
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider as PaperProvider } from 'react-native-paper';
@@ -7,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from './app/lib/firebase'; // ensure this path exists
+import { auth } from './app/lib/firebase';
 
 // screens
 import Welcome from './app/screens/Welcome';
@@ -25,31 +26,25 @@ function AuthGate() {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => {
-      setUser(u ?? null);
-      if (!ready) setReady(true);
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser ?? null);
+      setReady(true);
     });
-    return unsub;
-  }, [ready]);
+
+    return unsubscribe;
+  }, []);
 
   if (!ready) {
-    // optional: return a tiny splash/loading gradient to avoid a blank flash
     return <View style={{ flex: 1 }} />;
   }
 
-  // When signed in -> show the “app” stack only
-  // When signed out  -> show the “auth” stack only
   return (
-    <Stack.Navigator
-      screenOptions={{ headerShown: false, animation: 'fade_from_bottom' }}
-      initialRouteName={user ? 'RootTabs' : 'Welcome'}
-    >
+    <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade_from_bottom' }}>
       {user ? (
         <>
           <Stack.Screen name="RootTabs" component={RootTabs} />
           <Stack.Screen name="AppLock" component={AppLock} />
           <Stack.Screen name="LinkBank" component={LinkBank} />
-          {/* You can add other signed-in screens here */}
         </>
       ) : (
         <>
