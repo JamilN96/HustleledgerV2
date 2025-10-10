@@ -103,7 +103,7 @@ export default function AppLock({ navigation }) {
     } finally {
       promptingRef.current = false;
     }
-  }, [available, enrolled, navigation]);
+  }, [available, enrolled, navigation, checking]);
 
   const helperText = !available
     ? 'Biometric hardware is not available on this device.'

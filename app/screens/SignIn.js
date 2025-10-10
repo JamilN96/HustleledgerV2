@@ -1,4 +1,4 @@
-// app/screens/Signin.js
+// app/screens/SignIn.js
 import { useEffect, useState, useMemo } from 'react';
 import {
   KeyboardAvoidingView,
@@ -22,7 +22,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { TextInput, Text } from 'react-native-paper';
-import { onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import * as Haptics from 'expo-haptics';
 import { auth } from '../lib/firebase';
 import GlassCard from '../components/GlassCard';
@@ -31,7 +31,7 @@ import { useColors, useIsDarkMode, spacing, radii } from '../lib/theme';
 
 const AnimatedGradient = Animated.createAnimatedComponent(LinearGradient);
 
-export default function Signin({ navigation }) {
+export default function SignIn({ navigation }) {
   const colors = useColors();
   const isDark = useIsDarkMode();
 
@@ -43,9 +43,7 @@ export default function Signin({ navigation }) {
   const [focusedField, setFocusedField] = useState(null);
 
   // theme helpers
-  const subtextColor =
-    colors.subtext ?? (isDark ? 'rgba(231,236,255,0.76)' : 'rgba(22,30,62,0.72)');
-  const dangerColor = colors.danger ?? '#FF6F91';
+  const dangerColor = colors?.danger ?? '#FF6F91';
   const secondaryLinkBg = isDark ? 'rgba(12,16,48,0.24)' : 'rgba(247,249,255,0.72)';
   const secondaryLinkText = isDark ? '#A18CFF' : '#5B4FE6';
   const taglineColor = isDark ? 'rgba(214,220,255,0.66)' : 'rgba(34,44,86,0.6)';
@@ -81,19 +79,12 @@ export default function Signin({ navigation }) {
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email.trim(), pw);
-      navigation.replace('RootTabs');
+      // Navigation is handled by the AuthGate listener in App.js.
     } catch (error) {
       setErr(error?.message || 'Sign in failed');
     } finally {
       setLoading(false);
     }
-  };
-
-  const inputTheme = {
-    colors: {
-      onSurfaceVariant: subtextColor,
-      primary: colors.accent1,
-    },
   };
 
   return (
@@ -381,10 +372,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     padding: spacing(2),
-  },
-  input: {
-    marginBottom: spacing(1.5),
-    backgroundColor: 'transparent',
   },
   secondaryLink: {
     alignSelf: 'center',
