@@ -1,5 +1,48 @@
+# --- Node / package managers ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Expo / Metro build artifacts ---
 .expo/
-node_modules/
-/app/config.local.js
-node_modules/
-coverage/
+.expo-shared/
+web-build/
+dist/
+bundles/
+*.map
+
+# --- React Native / platform builds (safe to ignore for managed Expo) ---
+android/
+ios/
+# if you are doing a bare or EAS workflow and WANT these tracked, remove the lines above
+
+# --- iOS / Xcode noise ---
+*.xcworkspace
+*.xcodeproj/project.xcworkspace/
+*.xcodeproj/xcuserdata/
+*.xcuserstate
+Pods/
+ios/build/
+
+# --- Android Gradle noise ---
+android/.gradle/
+android/app/build/
+*.keystore
+*.jks
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db
+.vscode/
+
+# --- Env & local config (keep secrets out of git) ---
+.env
+.env.*
+*.env
+app/config.local.*
+config.local.*
+serviceAccount*.json
+google-services.json
+GoogleService-Info.plist
