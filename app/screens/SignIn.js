@@ -1,5 +1,5 @@
 // app/screens/SignIn.js
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,15 +12,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import Animated, {
-  Easing,
-  interpolate,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
 import { TextInput, Text } from 'react-native-paper';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import * as Haptics from 'expo-haptics';
@@ -29,41 +20,34 @@ import GlassCard from '../components/GlassCard';
 import HLButton from '../components/HLButton';
 import { useColors, useIsDarkMode, spacing, radii } from '../lib/theme';
 
-const AnimatedGradient = Animated.createAnimatedComponent(LinearGradient);
-
 export default function SignIn({ navigation }) {
   const colors = useColors();
   const isDark = useIsDarkMode();
 
-  // state
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
 
-  // theme helpers
   const dangerColor = colors?.danger ?? '#FF6F91';
   const secondaryLinkBg = isDark ? 'rgba(12,16,48,0.24)' : 'rgba(247,249,255,0.72)';
   const secondaryLinkText = isDark ? '#A18CFF' : '#5B4FE6';
   const taglineColor = isDark ? 'rgba(214,220,255,0.66)' : 'rgba(34,44,86,0.6)';
 
-  // background to match Welcome
   const gradientStops = isDark
     ? ['#0B0C10', '#0E1016', '#111421']
     : ['#f6f7ff', '#eef1ff', '#e6ebff'];
 
-  // animated particles config
   const particleConfigs = useMemo(
     () => [
-      { size: 12, left: '14%', delay: 0, duration: 7200 },
-      { size: 20, left: '48%', delay: 900, duration: 6800 },
-      { size: 10, left: '78%', delay: 1500, duration: 7600 },
+      { size: 12, left: '14%', top: '22%', opacity: 0.4 },
+      { size: 20, left: '48%', top: '48%', opacity: 0.3 },
+      { size: 10, left: '78%', top: '32%', opacity: 0.28 },
     ],
     []
   );
 
- 
   const handleFocus = (fieldKey) => {
     setFocusedField(fieldKey);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -79,7 +63,6 @@ export default function SignIn({ navigation }) {
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email.trim(), pw);
-      // Navigation is handled by the AuthGate listener in App.js.
     } catch (error) {
       setErr(error?.message || 'Sign in failed');
     } finally {
@@ -100,7 +83,7 @@ export default function SignIn({ navigation }) {
       >
         <StatusBar style={isDark ? 'light' : 'dark'} />
 
-        <AnimatedParticles
+        <DecorativeBackground
           configs={particleConfigs}
           fillColor={isDark ? 'rgba(161,140,255,0.4)' : 'rgba(96,128,255,0.35)'}
           shadowColor={isDark ? '#58D5F7' : '#7AA7FF'}
@@ -112,7 +95,6 @@ export default function SignIn({ navigation }) {
         />
 
         <SafeAreaView style={styles.flex}>
-          {/* Back to Welcome */}
           <Pressable
             onPress={() => navigation.replace('Welcome')}
             style={{ paddingHorizontal: spacing(2), paddingVertical: spacing(1) }}
@@ -140,7 +122,6 @@ export default function SignIn({ navigation }) {
                 </Text>
               </LinearGradient>
 
-              {/* Email */}
               <View style={{ marginBottom: spacing(2) }}>
                 <View
                   style={{
@@ -192,7 +173,6 @@ export default function SignIn({ navigation }) {
                 />
               </View>
 
-              {/* Password (only one field) */}
               <View style={{ marginBottom: spacing(1.5) }}>
                 <View
                   style={{
@@ -263,6 +243,7 @@ export default function SignIn({ navigation }) {
                 title={loading ? 'Signing in…' : 'Sign in'}
                 onPress={onSignIn}
                 accessibilityLabel="Sign in to HustleLedger"
+                disabled={loading}
               />
             </GlassCard>
 
@@ -294,75 +275,34 @@ export default function SignIn({ navigation }) {
   );
 }
 
-/* ---------- animated background helpers ---------- */
-
-function AnimatedParticles({ configs, fillColor, shadowColor, gridColors }) {
+function DecorativeBackground({ configs, fillColor, shadowColor, gridColors }) {
   return (
     <View pointerEvents="none" style={styles.particleContainer}>
       {configs.map((config, index) => (
-        <Particle key={index} {...config} fillColor={fillColor} shadowColor={shadowColor} />
+        <View
+          key={`${config.left}-${index}`}
+          style={[
+            styles.particle,
+            {
+              left: config.left,
+              top: config.top,
+              width: config.size,
+              height: config.size,
+              borderRadius: config.size / 2,
+              backgroundColor: fillColor,
+              shadowColor,
+              opacity: config.opacity,
+            },
+          ]}
+        />
       ))}
-      <AnimatedGridlines gridColors={gridColors} />
+      <LinearGradient
+        colors={gridColors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.gridlines}
+      />
     </View>
-  );
-}
-
-function Particle({ size, left, delay, duration, fillColor, shadowColor }) {
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    progress.value = withRepeat(
-      withDelay(delay, withTiming(1, { duration, easing: Easing.inOut(Easing.quad) })),
-      -1,
-      false
-    );
-  }, [delay, duration, progress]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.5, 1], [0, 0.65, 0]),
-    transform: [
-      { translateY: interpolate(progress.value, [0, 1], [0, -80]) },
-      { translateX: interpolate(progress.value, [0, 0.5, 1], [0, 8, 0]) },
-    ],
-  }));
-
-  return (
-    <Animated.View
-      style={[
-        styles.particle,
-        {
-          left,
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: fillColor,
-          shadowColor,
-        },
-        animatedStyle,
-      ]}
-    />
-  );
-}
-
-function AnimatedGridlines({ gridColors }) {
-  const shimmer = useSharedValue(0);
-
-  useEffect(() => {
-    shimmer.value = withRepeat(withTiming(1, { duration: 9000, easing: Easing.linear }), -1, false);
-  }, [shimmer]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: interpolate(shimmer.value, [0, 1], [-24, 24]) }],
-    opacity: interpolate(shimmer.value, [0, 0.5, 1], [0.12, 0.22, 0.12]),
-  }));
-
-  return (
-    <AnimatedGradient
-      colors={gridColors}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[styles.gridlines, animatedStyle]}
-    />
   );
 }
 
